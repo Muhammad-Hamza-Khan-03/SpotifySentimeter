@@ -1,6 +1,6 @@
 # SpotifySentimeter : : Spotify Song Sentiment Analysis
 
-Jupyter notebook experiment joining playlist data with lyrics metadata and exploring sentiment with VADER. Keep lyric retrieval separate from sentiment scoring and treat rating predictions as exploration, not proof of platform accuracy.
+Jupyter notebook experiment joining playlist data with lyrics metadata and exploring sentiment with VADER. The notebook separates lyric retrieval from sentiment scoring and treats its rating predictions as exploratory.
 
 ## Overview
 SpotifySentimeter is a data science project aimed at analyzing the sentiment of songs on Spotify. Comprises of scraping playlists data such as song titles, singers, writers, and durations, and uses the Genius Lyrics API to fetch the song lyrics along with selenium to search for the lyrics that are not present in the API. The project then applies Natural Language Processing (NLP) techniques, including **Sentiment Intensity Analyzer** from the VADER library, to score the sentiment of each song's lyrics. Furthermore, with the leverage of ANN ,the model trains better to get the sentiment scores for new upcoming songs. The final output is a sentiment-based insight for each song in the dataset.
