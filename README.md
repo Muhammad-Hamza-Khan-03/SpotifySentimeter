@@ -1,88 +1,90 @@
-# SpotifySentimeter : : Spotify Song Sentiment Analysis
+# SpotifySentimeter: song lyrics sentiment analysis with Spotify API, Genius, VADER and a Keras classifier
 
-Jupyter notebook experiment joining playlist data with lyrics metadata and exploring sentiment with VADER. The notebook separates lyric retrieval from sentiment scoring and treats its rating predictions as exploratory.
+SpotifySentimeter collects songs from Spotify playlists, fetches their lyrics, labels each song as positive, negative or neutral with the VADER sentiment analyzer, and then trains logistic regression and small neural network classifiers on TF-IDF and bigram features to predict those labels from lyrics. It is a set of Jupyter notebooks covering data collection, cleaning, exploratory analysis and NLP modelling. It is a personal learning project; the results below include an honest baseline comparison.
 
-## Overview
-SpotifySentimeter is a data science project aimed at analyzing the sentiment of songs on Spotify. Comprises of scraping playlists data such as song titles, singers, writers, and durations, and uses the Genius Lyrics API to fetch the song lyrics along with selenium to search for the lyrics that are not present in the API. The project then applies Natural Language Processing (NLP) techniques, including **Sentiment Intensity Analyzer** from the VADER library, to score the sentiment of each song's lyrics. Furthermore, with the leverage of ANN ,the model trains better to get the sentiment scores for new upcoming songs. The final output is a sentiment-based insight for each song in the dataset.
+**Topics:** natural language processing · NLP · sentiment analysis · VADER · NLTK · TF-IDF · text classification · TensorFlow Keras · scikit-learn · Spotify Web API · Spotipy · Genius API · web scraping · Selenium · pandas · data visualisation · Jupyter
 
-## Features
-- **Spotify Web Scraping**: Fetches song metadata (title, artist, writer, duration) from Spotify playlists.
-- **Genius Lyrics Integration**: Fetches song lyrics using the Genius API.
-- **Exploratory Data Analysis (EDA)**: Visualizes trends and distributions in song data.
-- **Sentiment Analysis**: Uses VADER (Sentiment Intensity Analyzer) to analyze the sentiment of song lyrics (positive, negative, and neutral).
-- **Data Visualization**: Plots sentiment scores and other insights for songs.
-- **Artificial Neural Network**: Trains the model better on the sentiments to predict new sentiments and ratings for the upcoming songs.
+## What the notebooks do
 
-## Tech Stack
-- **Programming Language**: Python
-- **Libraries Used**: 
-  - Web Scraping: `BeautifulSoup`, `requests`
-  - API Integration: `GeniusAPI`
-  - NLP: `VADER Sentiment Intensity Analyzer`
-  - Data Manipulation: `Pandas`, `NumPy`
-  - Visualization: `Matplotlib`, `Seaborn`
-  - Data Cleaning: `NLP` tools
-- **APIs**:
-  - **Spotify API**: Scrapes playlist data.
-  - **Genius API**: Fetches song lyrics for further sentiment analysis.
+| Notebook | Steps |
+|---|---|
+| `Scrapping the Music Content.ipynb` | Reads playlists with the Spotify Web API (Spotipy), collects track IDs, titles, artists, release years, durations and audio features; fetches lyrics with the Genius API (`lyricsgenius`) and falls back to Selenium search when Genius has no match |
+| `Data Processing.ipynb` | Merges playlists, tracks and lyrics; cleans lyrics with regex and NLTK tokenisation and stop-word removal; plots durations, release years, top artists and word clouds; writes `processed_data.csv` |
+| `Sentimental_labels.ipynb` | Labels each song with VADER's compound score (≥ 0.05 positive, ≤ −0.05 negative, otherwise neutral); trains logistic regression and a Keras dense network on TF-IDF and bigram features; reports accuracy and confusion matrices |
 
-## Installation
-To run the project locally, follow these steps:
+## Pipeline
 
-1. Clone this repository:
-    ```bash
-    git clone https://github.com/Muhammad-Hamza-Khan-03/SpotifySentimeter.git
-    ```
+```mermaid
+flowchart LR
+  pl["Spotify Web API<br/>playlists, tracks"] --> tracks[("Spotify_Tracks_Data.csv")]
+  tracks --> genius["Genius API<br/>lyrics"]
+  genius -->|not found| sel["Selenium search"]
+  genius --> lyr[("Spotify_song_with_lyrics.csv")]
+  sel --> lyr
+  lyr --> clean["Merge, clean, tokenise<br/>NLTK"] --> proc[("processed_data.csv<br/>1,006 songs")]
+  proc --> vader["VADER labels<br/>positive / negative / neutral"]
+  vader --> feats["TF-IDF and bigram features"]
+  feats --> lr["Logistic regression"]
+  feats --> ann["Keras dense network"]
+```
 
-2. Navigate to the project directory:
-    ```bash
-    cd SpotifySentimeter
-    ```
+## Results
 
-3. Install the necessary dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
+1,006 songs after cleaning: 599 positive, 395 negative, 12 neutral.
 
-4. Obtain API keys:
-   - **Genius API**: Sign up for a Genius developer account and obtain an API key. Replace the placeholder in the code with your key.
+| Model | Features | Accuracy |
+|---|---|---:|
+| Always predict "positive" (baseline) | none | about 62% |
+| Logistic regression | TF-IDF | 62% |
+| Logistic regression | Bigrams | 63% |
+| Keras dense network | TF-IDF | 73.5% |
+| Keras dense network | Bigrams | 65% |
 
-5. Run the project:
-    ```bash
-    python main.py
-    ```
+## What to learn from the results
 
-## Usage
-1. **Scraping Spotify Playlists**: The project scrapes song details like title, artist, and duration from any given Spotify playlist.
-2. **Fetching Lyrics**: It uses the Genius API to fetch the lyrics of the corresponding songs.
-3. **Sentiment Analysis**: Sentiment Intensity Analyzer (VADER) is applied to each song's lyrics to determine the positive, negative, neutral, and compound sentiment scores.
-4. **Visualization and EDA**: Sentiment analysis results are visualized using various data plots, showing insights about the mood of songs in a playlist.
-5. - **Artificial Neural Network**: Spervised learning of model using approach of Deep neural networks enhancing the prediction.
+- **Compare with a baseline first.** Logistic regression scored 62%, which equals always guessing "positive"; its classification report shows it predicted no negative songs. Only the TF-IDF network beat the baseline.
+- **The labels come from VADER, not people.** The classifiers learn to imitate VADER, so their accuracy measures agreement with VADER, not true song mood. VADER was built for short social media text, and long lyrics with slang and irony are hard for it.
+- **The network setup needs a fix.** It has three softmax outputs but is trained with `binary_crossentropy`. For integer labels and three classes, use `sparse_categorical_crossentropy`.
+- **Small data.** About 1,000 songs, with a 20 to 40% test split, means scores move several points between runs.
 
-## Data Flow
-1. Scrape Spotify playlist data.
-2. Fetch lyrics using Genius API.
-3. Perform EDA on playlist data.
-4. Analyze song lyrics for sentiment scores.
-5. Deep Neural Networks for prediction analysis
-6. Visualize results.
+## Tech stack
 
+| Area | Tools |
+|---|---|
+| Data collection | Spotipy (Spotify Web API), lyricsgenius (Genius API), Selenium, BeautifulSoup, requests |
+| Processing | pandas, NumPy, NLTK, regex, langdetect |
+| Sentiment labels | VADER (NLTK `SentimentIntensityAnalyzer`) |
+| Modelling | scikit-learn (TF-IDF, CountVectorizer, LogisticRegression), TensorFlow Keras |
+| Visualisation | Matplotlib, seaborn, Plotly, WordCloud |
 
-## Sample Visualizations
-<!-- ![Sentiment Distribution](assets/sentiment_distribution.png) -->
-<!-- ![Top Artists by Sentiment](assets/top_artists_sentiment.png) -->
+## Run it
 
-## Conclusion
-SpotSentiment provides a comprehensive analysis of the lyrical sentiment of Spotify playlists. It can be used to detect the overall mood or emotional tone of songs in a playlist, providing deeper insights into music trends.
+```bash
+git clone https://github.com/Muhammad-Hamza-Khan-03/SpotifySentimeter.git
+cd SpotifySentimeter
+pip install -r requirements.txt jupyter
+jupyter notebook
+```
 
-## Future Enhancements
-- Improve lyric matching for songs with ambiguous titles.
-- Add support for additional music platforms (e.g., Apple Music, YouTube Music).
-- Explore more advanced NLP techniques for sentiment analysis.
-- Implement real-time playlist sentiment analysis.
+The CSV files are included, so you can start from `Data Processing.ipynb` or `Sentimental_labels.ipynb` without any API keys. To re-collect data, create `env.py` with `CLIENT_ID` and `CLIENT_SECRET` from the Spotify developer dashboard, add a Genius API token in the scraping notebook, and install Chrome for the Selenium fallback.
 
-## Contact
-For more information, feel free to reach out:
-- **Name**: Muhammad Hamza Khan
-- **Email**: hamzakhan102003@gmail.com
-- **LinkedIn**: https://www.linkedin.com/in/hamza-khan03/
+## Data files
+
+| File | Contents |
+|---|---|
+| `Spotify_playlist_data.csv` | Playlist URIs and names |
+| `Spotify_Tracks_Ids.csv` | Track IDs collected from the playlists |
+| `Spotify_Tracks_Data.csv` | Title, artist, release year, duration per track |
+| `spotify_track_details.csv` | Popularity and audio features (danceability, energy, valence, tempo and others) |
+| `Spotify_song_with_lyrics.csv` | Raw lyrics per song |
+| `processed_data.csv` | Cleaned, merged data used for modelling |
+
+## What this project shows
+
+- Collecting data from two APIs plus a scraping fallback, and merging it into one table.
+- Text cleaning, rule-based sentiment labelling and supervised text classification.
+- Reading model results against a baseline instead of trusting raw accuracy.
+
+## Author
+
+Muhammad Hamza Khan, Full-Stack AI Engineer, Lahore, Pakistan · [Portfolio](https://muhammadhamzakhan.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/muhammadhamzakhan/) · [GitHub](https://github.com/Muhammad-Hamza-Khan-03)
